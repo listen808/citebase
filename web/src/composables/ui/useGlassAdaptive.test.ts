@@ -246,9 +246,12 @@ describe('sampleBackdrop：量的是面板身后被画出来的底色，不是�
     }
   });
 
-  it('渐变里出现读不出的颜色（命名色）时整层判未知，不许只合成认得的那几个', () => {
+  // 注：这里不能用命名色 red —— 浏览器/getComputedStyle 会把它规约成 rgb(255,0,0)，
+  // 到采样器手里已经是可解析值；要模拟"读不出的颜色"得用不会被规约的广色域函数。
+  it('渐变里出现读不出的颜色（如 color() 广色域函数）时整层判未知，不许只合成认得的那几个', () => {
     document.body.style.backgroundColor = 'rgb(238,243,252)';
-    document.body.style.backgroundImage = 'linear-gradient(red, transparent)';
+    document.body.style.backgroundImage =
+      'linear-gradient(color(display-p3 1 0 0), color(display-p3 0 0 0))';
     try {
       const panel = nest('background-color:rgb(255,255,255)', []);
       const s = withStack(ancestorsOf(panel), () => sampleBackdrop(rect(0, 0, 40, 40), panel));

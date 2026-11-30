@@ -24,7 +24,10 @@ export default defineConfig({
     // P2-10: 关闭 globals: true，避免与 TS 自动 import 冲突
     // 测试中应显式 import { describe, it, expect } from 'vitest'
     globals: false,
-    environment: 'happy-dom',
+    // 用 jsdom 而非 happy-dom：DOMPurify 3.4.6+ 在 happy-dom 下会把 <blockquote>
+    // 之类的块级容器整段剥掉（同样的输入在 jsdom 与真实浏览器里都正常），
+    // 导致 markdown 渲染断言集体假红。测试 DOM 与浏览器实现对齐比省内存更重要。
+    environment: 'jsdom',
     // 组件模板现在用 $t()，挂载时必须带上 i18n 插件，且语言钉在 zh-CN ——
     // 否则断言拿到的是 undefined，测试会以看不懂的形式失败。
     setupFiles: ['tests/setup.ts'],

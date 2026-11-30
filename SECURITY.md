@@ -138,6 +138,20 @@ grep -m1 "^module " ../go.mod                            # 模块路径与 Go �
    常驻门禁两道：`tools/repocheck/secret_scan_test.go` 扫 HEAD 跟踪内容，
    `tools/repocheck/history_secret_test.go` 扫 master 的全部提交历史。
 
+## 依赖审计现状（2026-11-30）
+
+- 前端 `web/`：`npm audit --registry=https://registry.npmjs.org` → **0 条**。注意默认 npm 源
+  （npmmirror）不提供审计接口，会返回 `[NOT_IMPLEMENTED]`，必须显式指官方 registry。
+- 本轮按 dependabot 告警把 axios / dompurify / monaco-editor / vue-i18n / katex / mermaid /
+  vitest / eslint 等升到修复版；`package.json` 的 `overrides` 只用于压**测试与构建期**的传递依赖
+  （glob、minimatch、fast-uri、editorconfig、serialize-javascript、katex），不改变运行时行为。
+  改完必须重跑 `npm run ci`（lint / type-check / style / i18n / test / build），只清 audit 不算完。
+- 单测 DOM 环境从 happy-dom 换成 jsdom：DOMPurify 3.4.6+ 在 happy-dom 下会把 `<blockquote>`
+  等块级容器整段剥掉（同样的输入在 jsdom 与真实浏览器里正常），此前会让 markdown 渲染断言假红。
+- Go 侧本轮升级：`blevesearch/bleve/v2 2.6.4`、`golang-jwt/jwt/v5 5.3.1`、`go-jose/go-jose/v4 4.1.9`。
+  升级后要 `node tools/gen-notice.mjs` 重生成 `NOTICE.md` —— `tools/repocheck` 会把构建清单与
+  NOTICE 逐条比对，漏写即红。
+
 ## 加密与凭据处理约定
 
 - 密钥一律来自配置或环境变量，代码里**没有**内置默认密钥；落盘的只有本机首启生成的
