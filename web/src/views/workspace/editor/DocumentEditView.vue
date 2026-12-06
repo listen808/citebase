@@ -64,10 +64,10 @@
     <div :style="editorAreaStyle">
       <div :style="editorMainStyle">
         <DocumentEditor
+          :key="docId"
           v-model="content"
           :document-id="docId"
           :space-id="spaceId"
-          :save-status="saveStatus"
           :has-unsaved="hasUnsavedChanges"
           @save="handleSave"
           @rollback="handleRollback"
@@ -236,7 +236,9 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 const isNavigatingAway = shallowRef(false);
 
-const saveStatus = shallowRef('');
+// 保存状态只用机器码，不存中文：底栏文案归 i18n，状态判断也不该依赖 UI 文案
+type EditorSaveState = 'idle' | 'saving' | 'saved' | 'unsaved' | 'error';
+const saveStatus = shallowRef<EditorSaveState>('idle');
 const hasUnsavedChanges = computed(() => content.value !== serverContent.value);
 
 // #7 草稿/发布分离 + 服务端协作会话
@@ -323,10 +325,12 @@ const wordCountStatus = computed<{ level: 'normal' | 'warning' | 'error'; messag
 
 const saveStatusBarStatus = computed(() => {
   if (isSaving.value) return 'saving';
-  if (saveStatus.value === '已保存') return 'saved';
-  if (saveStatus.value === '保存失败') return 'error';
+  if (saveStatus.value === 'error') return 'error';
+  // 以"当前是否还有未保存改动"为准：保存成功后再动一下也应回到"未保存"，
+  // 不能因为上一次存过就一直挂着"已保存"。
   if (hasUnsavedChanges.value) return 'unsaved';
-  return '';
+  if (saveStatus.value === 'saved') return 'saved';
+  return 'idle';
 });
 
 onMounted(() => {
@@ -376,6 +380,10 @@ function releaseEditMode() {
 watch(docId, () => {
   collabSessions.value = [];
   cursorPosition.value = { line: 1, column: 1 };
+  // 换文档时先把上一份正文清掉：编辑器按 docId 重建后如果拿到的是旧正文，
+  // 新文档的灌入就会变成一次"替换编辑"，Ctrl+Z 能把上一份文档的内容撤回来。
+  content.value = '';
+  serverContent.value = '';
   loadDocument();
 });
 
@@ -422,6 +430,14 @@ function handleKeyDown(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') {
     e.preventDefault();
     e.stopPropagation();
+    // 变更说明弹窗已经开着时，Ctrl+S 就是"提交"，不能再走 handleSave ——
+    // 那条路会先清空 changeLogInput，把用户刚填的说明抹掉。
+    if (showChangeLogModal.value) {
+      void confirmSaveWithLog();
+      return;
+    }
+    // 其余弹窗（草稿恢复 / 未保存确认 / 冲突 / 锁失败）优先处理自己的流程
+    if (showRecoverModal.value || showUnsavedModal.value || showConflictModal.value || showLockFailedModal.value) return;
     handleSave();
   }
 }
@@ -494,7 +510,7 @@ async function loadDocument() {
   try {
     const { loaded, serverUpdateTime } = await loadDocumentData(docId.value);
     handleDraftRecovery(loaded, serverUpdateTime);
-    saveStatus.value = '';
+    saveStatus.value = 'idle';
   } catch {
     ui.showToast(t('ws.k175'), 'error');
   }
@@ -608,18 +624,18 @@ async function confirmSaveWithLog() {
 
   };
 
-  saveStatus.value = '保存中...';
+  saveStatus.value = 'saving';
   isSaving.value = true;
   try {
     await originalSaveFn();
-    saveStatus.value = '已保存';
+    saveStatus.value = 'saved';
     // 保存成功后跳转到文档查看页
     isNavigatingAway.value = true;
     router.push(`/space/${spaceId.value}/doc/${docId.value}`);
   } catch (error: unknown) {
     const err = error as { message?: string };
     if (getApiErrorStatus(error) === 409) {
-      saveStatus.value = '冲突';
+      saveStatus.value = 'unsaved';
       saveDraft(docId.value, content.value);
       conflictLocalContent.value = content.value;
       conflictServerContent.value = '';
@@ -632,7 +648,7 @@ async function confirmSaveWithLog() {
       }
       ui.showToast(t('ws.k179'), 'warning');
     } else {
-      saveStatus.value = '保存失败';
+      saveStatus.value = 'error';
       ui.showToast(err?.message || t('fallback.k8'), 'error');
     }
   } finally {

@@ -41,7 +41,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { ref, shallowRef, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, shallowRef, computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
 import * as monaco from 'monaco-editor';
 import { setupMonacoWorkers } from '@/utils/domain/monaco-setup';
 import { getCommonEditorOptions } from '@/utils/domain/monaco-config';
@@ -104,6 +104,10 @@ let aiWriteGeneration = 0;
 
 const showContextMenu = shallowRef(false);
 const contextMenuPos = shallowRef({ top: 0, left: 0 });
+// 菜单高度随「有无选区 / AI 是否启用」变化（3 行到 15 行），不能用一个估算值翻边；
+// 先以 visibility:hidden 渲染量出真实尺寸，再钳到视口内。
+const contextMenuReady = shallowRef(false);
+const contextMenuEdgeGap = Number.parseFloat(String(AppleSpace.sm)) || 8;
 const hasSelection = shallowRef(false);
 let lastSelection: monaco.IRange | null = null;
 
@@ -130,7 +134,12 @@ const contextMenuStyle = computed(() => ({
   flexDirection: 'column' as const,
   ...menuSurfaceStyle(),
   minWidth: '150px',
+  // 小窗口 + AI 区块全开时菜单可能高于视口：量完定位后允许内部滚动（单轴，横向不滚）
+  maxHeight: `calc(100dvh - ${AppleSpace.xl} - ${AppleSpace.xl})`,
+  overflowY: 'auto' as const,
+  overflowX: 'hidden' as const,
   padding: `${AppleSpace.xs} 0`,
+  visibility: contextMenuReady.value ? 'visible' as const : 'hidden' as const,
 }));
 
 const ctxLabelStyle = {
@@ -144,7 +153,7 @@ const ctxDividerStyle = {
   margin: `${AppleSpace.xs} 0`,
 };
 
-function showContextMenuAt(x: number, y: number) {
+async function showContextMenuAt(x: number, y: number) {
   if (!editor) return;
   const selection = editor.getSelection();
   hasSelection.value = !!(selection && !selection.isEmpty());
@@ -158,17 +167,28 @@ function showContextMenuAt(x: number, y: number) {
   } else {
     lastSelection = null;
   }
+  // 先按鼠标位置落点、隐藏态渲染一次，量到真实尺寸后再决定是否翻到鼠标上方/左侧
+  contextMenuPos.value = { top: y, left: x };
+  contextMenuReady.value = false;
+  showContextMenu.value = true;
+  await nextTick();
+  const menu = contextMenuRef.value;
+  if (!menu || !showContextMenu.value) return;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  const gap = contextMenuEdgeGap;
+  const width = menu.offsetWidth;
+  const height = menu.offsetHeight;
   contextMenuPos.value = {
-    top: y + 160 > vh ? Math.max(0, y - 160) : y,
-    left: x + 170 > vw ? Math.max(0, x - 170) : x,
+    top: y + height + gap > vh ? Math.max(gap, y - height) : y,
+    left: x + width + gap > vw ? Math.max(gap, x - width) : x,
   };
-  showContextMenu.value = true;
+  contextMenuReady.value = true;
 }
 
 function hideContextMenu() {
   showContextMenu.value = false;
+  contextMenuReady.value = false;
 }
 
 // P1-10: 回写前校验代次/model/版本，任一不满足即丢弃（版本变化时提示用户）
@@ -692,7 +712,7 @@ onMounted(() => {
     const be = e.event.browserEvent ?? (e.event as unknown as { clientX?: number; clientY?: number });
     const x = typeof be.clientX === 'number' ? be.clientX : e.event.posx;
     const y = typeof be.clientY === 'number' ? be.clientY : e.event.posy;
-    showContextMenuAt(x, y);
+    void showContextMenuAt(x, y);
   });
 
   // 行列号回传：编辑页底栏据此显示"第 N 行 · 第 M 列"，失焦时也留最后一次的位置
@@ -739,21 +759,33 @@ onMounted(() => {
     }),
   );
 
+  // 行内格式（粗体/斜体/标题/链接）：有选区就包住选区，没选区就走工具栏那套
+  // 占位文本插入 —— 否则 Ctrl+B 在光标态下什么也不发生，和工具栏按钮不是同一个行为。
+  function applyInlineFormat(type: 'bold' | 'italic' | 'heading' | 'link') {
+    const selection = editor?.getSelection();
+    if (!selection) return;
+    if (selection.isEmpty()) {
+      applyMarkdown(type);
+      return;
+    }
+    wrapSelection(type);
+  }
+
   // 工具栏快捷键绑定。
   // 插入类快捷键一律 Ctrl+Alt+字母：Ctrl+H/L/T/E 是浏览器保留键
   // （历史记录 / 地址栏 / 新标签页 / 地址栏搜索），页面既收不到也拦不住 ——
   // 以前绑在 Ctrl+H/L/T/E 上，按下只会打开浏览器自己的界面，功能等于没有。
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => { wrapSelection('bold'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => { applyInlineFormat('bold'); }),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => { wrapSelection('italic'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => { applyInlineFormat('italic'); }),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyH, () => { wrapSelection('heading'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyH, () => { applyInlineFormat('heading'); }),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK, () => { wrapSelection('link'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK, () => { applyInlineFormat('link'); }),
   );
   disposables.push(
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyL, () => { applyMarkdown('list'); }),
@@ -849,13 +881,17 @@ onUnmounted(() => {
 watch(
   () => props.modelValue,
   (val) => {
-    if (editor && editor.getValue() !== val) {
-      const model = editor.getModel();
-      if (model) {
-        // 用 executeEdits 替换而非 setValue，保留 undo 栈、避免光标重置
-        editor.executeEdits('external-update', [{ range: model.getFullModelRange(), text: val }]);
-      }
+    if (!editor || editor.getValue() === val) return;
+    const model = editor.getModel();
+    if (!model) return;
+    // 首次从空模型灌入正文（打开文档 / 恢复草稿）用 setValue：这段内容不是用户敲出来的，
+    // 进 undo 栈的话，打开文档后按一次 Ctrl+Z 就会把整篇清空（还会被草稿自动保存）。
+    if (model.getValueLength() === 0 && val.length > 0) {
+      editor.setValue(val);
+      return;
     }
+    // 其余外部更新（协作远端内容）仍用 executeEdits：保留 undo 栈、避免光标重置
+    editor.executeEdits('external-update', [{ range: model.getFullModelRange(), text: val }]);
   }
 );
 

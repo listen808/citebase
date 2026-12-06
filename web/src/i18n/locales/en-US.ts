@@ -3242,6 +3242,13 @@ const enUS = {
     k110: 'Failed to load version content',
     k111: 'Failed to load line differences',
     k112: 'Ln {line}, Col {col}',
+    k113: 'Saving...',
+    k114: 'Saved',
+    k115: 'Save failed',
+    k116: 'Unsaved',
+    k117: 'Connecting...',
+    k118: 'Syncing...',
+    k119: 'Collaborating',
   },
   adminUi: {
 

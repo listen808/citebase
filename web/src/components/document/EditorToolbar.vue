@@ -88,7 +88,7 @@
       </ApButton>
       <template v-if="aiStore.enabled">
       <ApPopover placement="bottom" width="140px" :label="$t('docUi1.k37')">
-        <ApButton variant="ghost" size="mini" icon-only :aria-label="$t('docUi1.k37')">
+        <ApButton variant="ghost" size="mini" icon-only :tooltip="$t('docUi1.k37')" :aria-label="$t('docUi1.k37')">
           <ApIcon name="Zap" :size="16" :style="{ color: cv('blue') }" />
         </ApButton>
         <template #content>
@@ -145,7 +145,6 @@ import ApPopover from '@/components/apple/ApPopover.vue';
 
 defineProps<{
   viewMode: 'edit' | 'preview' | 'split';
-  viewModeLabel: string;
   uploading: boolean;
 }>();
 

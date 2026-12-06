@@ -2,8 +2,6 @@
   <div :style="editorContainerStyle">
     <EditorToolbar
       :view-mode="viewMode"
-      :view-mode-label="viewModeLabel"
-
       :uploading="uploading"
       @save="emit('save')"
       @cancel="emit('cancel')"
@@ -115,13 +113,13 @@ import { useAIWrite } from '@/composables/ai/useAIWrite';
 import { useScrollSync } from '@/composables/ui/useScrollSync';
 import { useUIStore } from '@/stores/app/ui';
 import { useAIStore } from '@/stores/ai/ai';
+import { useBreakpoint } from '@/utils/responsive';
 import { rowStyle } from '@/styles/layout/page-styles';
 
 const props = defineProps<{
   modelValue: string;
   documentId: number;
   spaceId?: number;
-  saveStatus?: string;
   hasUnsaved?: boolean;
 }>();
 
@@ -139,7 +137,10 @@ const aiStore = useAIStore();
 
 type ViewMode = 'edit' | 'preview' | 'split';
 
-const viewMode = ref<ViewMode>('split');
+const { isMobile } = useBreakpoint();
+// 手机上分栏会把编辑器压到不足 200px（行号 + 代码折行一起挤），默认直接给"仅编辑"，
+// 想看预览再切；桌面仍保持分栏。
+const viewMode = ref<ViewMode>(isMobile.value ? 'edit' : 'split');
 const showVersions = shallowRef(false);
 const showShortcuts = shallowRef(false);
 const showTableModal = shallowRef(false);
@@ -174,15 +175,6 @@ watch(viewMode, async (newMode) => {
 });
 
 useScrollSync(monacoEditorRef, previewRef);
-
-const viewModeLabel = computed(() => {
-  switch (viewMode.value) {
-    case 'edit': return '仅编辑';
-    case 'preview': return '仅预览';
-    case 'split': return '分栏';
-    default: return '分栏';
-  }
-});
 
 
 const { uploading, handleImageSelected, handleAttachmentSelected, handleImagePaste } = useEditorUpload(

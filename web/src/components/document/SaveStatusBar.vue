@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { cv, AppleFont, AppleType, AppleFontWeight, AppleRadius, AppleSpace } from '@/utils/core/apple-tokens';
 import { useMobile } from '@/composables/ui/useMobile';
 
@@ -37,7 +38,7 @@ interface CollabUser {
 
 const props = defineProps<{
   wordCount: number;
-  saveStatus: string;
+  saveStatus: 'idle' | 'saving' | 'saved' | 'unsaved' | 'error';
   wordCountStatus?: { level: 'normal' | 'warning' | 'error'; message: string };
   /** 光标所在行（1 起）；编辑器未就绪时不传，底栏就不显示这一项 */
   cursorLine?: number;
@@ -48,23 +49,23 @@ const props = defineProps<{
   collabSynced?: boolean;
   collabUsers?: CollabUser[];
 }>();
-
+const { t } = useI18n();
 const { isMobile } = useMobile();
 
 const statusText = computed(() => {
   switch (props.saveStatus) {
-    case 'saving': return '保存中...';
-    case 'saved': return '已保存';
-    case 'error': return '保存失败';
-    case 'unsaved': return '未保存';
+    case 'saving': return t('docUi1.k113');
+    case 'saved': return t('docUi1.k114');
+    case 'error': return t('docUi1.k115');
+    case 'unsaved': return t('docUi1.k116');
     default: return '';
   }
 });
 
 const collabStatusText = computed(() => {
-  if (!props.collabConnected) return '连接中...';
-  if (!props.collabSynced) return '同步中...';
-  return '协作中';
+  if (!props.collabConnected) return t('docUi1.k117');
+  if (!props.collabSynced) return t('docUi1.k118');
+  return t('docUi1.k119');
 });
 
 const collabDotColor = computed(() => {
