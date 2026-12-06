@@ -271,14 +271,23 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
     base: 'vs',
     inherit: true,
     rules: buildRules(HighlightColors.light),
-    // monaco 运行时要求 colors 字段必须存在（空对象即继承 base 主题的界面色）
-    colors: {},
+    // monaco 运行时要求 colors 字段必须存在；光标/当前行/行号在这里显式给值，
+    // 不再吃 vs 的默认灰——默认 1px 黑光标 + #eee 当前行在浅色面板上几乎看不见。
+    colors: {
+      'editor.lineHighlightBackground': '#0071e30d',
+      'editorCursor.foreground': '#0071e3',
+      'editorLineNumber.activeForeground': '#1d1d1f',
+    },
   });
   monaco.editor.defineTheme(MONACO_APPLE_THEMES.dark, {
     base: 'vs-dark',
     inherit: true,
     rules: buildRules(HighlightColors.dark),
-    colors: {},
+    colors: {
+      'editor.lineHighlightBackground': '#ffffff12',
+      'editorCursor.foreground': '#0a84ff',
+      'editorLineNumber.activeForeground': '#f5f5f7',
+    },
   });
   monaco.editor.defineTheme(MONACO_APPLE_THEMES.glass, {
     base: 'vs',
@@ -286,8 +295,10 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
     rules: buildRules(HighlightColors.light),
     colors: {
       'editor.background': '#ffffff00',
-      'editor.lineHighlightBackground': '#ffffff40',
+      'editor.lineHighlightBackground': '#0071e314',
       'editorLineNumber.foreground': '#7d8494',
+      'editorLineNumber.activeForeground': '#1d1d1f',
+      'editorCursor.foreground': '#0071e3',
     },
   });
   monaco.editor.defineTheme(MONACO_APPLE_THEMES.glassDark, {
@@ -298,6 +309,8 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
       'editor.background': '#00000000',
       'editor.lineHighlightBackground': '#ffffff14',
       'editorLineNumber.foreground': '#8e8e93',
+      'editorLineNumber.activeForeground': '#f5f5f7',
+      'editorCursor.foreground': '#0a84ff',
     },
   });
   monaco.editor.defineTheme(MONACO_APPLE_THEMES.editorial, {
@@ -308,6 +321,9 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
       'editor.background': '#fbfaf7',
       'editor.lineHighlightBackground': '#f3f0e9',
       'editorLineNumber.foreground': '#998f83',
+      // 纸面主题用墨色光标：蓝光标在暖纸底上反而发灰
+      'editorLineNumber.activeForeground': '#1d1d1f',
+      'editorCursor.foreground': '#1d1d1f',
     },
   });
   monaco.editor.defineTheme(MONACO_APPLE_THEMES.warmPaper, {
@@ -318,6 +334,8 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
       'editor.background': '#faf8f4',
       'editor.lineHighlightBackground': '#f2ece1',
       'editorLineNumber.foreground': '#a29a8d',
+      'editorLineNumber.activeForeground': '#1d1d1f',
+      'editorCursor.foreground': '#1d1d1f',
     },
   });
 }

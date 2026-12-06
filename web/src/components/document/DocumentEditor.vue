@@ -34,6 +34,7 @@
           @toggle-split-mode="toggleSplitMode"
           @show-shortcuts="showShortcuts = true"
           @open-ai-writer="showAIWriter = true"
+          @cursor-change="emit('cursor-change', $event)"
         />
       </div>
 
@@ -130,6 +131,7 @@ const emit = defineEmits<{
   (e: 'rollback', version: number): void;
   (e: 'cancel'): void;
   (e: 'image-paste', file: File): void;
+  (e: 'cursor-change', position: { line: number; column: number }): void;
 }>();
 const { t } = useI18n();
 

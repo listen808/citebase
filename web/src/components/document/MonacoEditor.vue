@@ -60,6 +60,7 @@ import { CONTENT_SLASH_COMMANDS, AI_SLASH_COMMANDS, SLASH_TRIGGER_REGEX } from '
 import { AppleSpace, AppleZIndex, cv, menuSurfaceStyle } from '@/utils/core/apple-tokens';
 import { resultCountStyle } from '@/styles/component/spotlight-search-styles';
 import { monacoThemeForUi } from '@/styles/theme/highlight-tokens';
+import { useBreakpoint } from '@/utils/responsive';
 
 const props = defineProps<{
   modelValue: string;
@@ -76,12 +77,21 @@ const emit = defineEmits<{
   (e: 'toggleSplitMode'): void;
   (e: 'showShortcuts'): void;
   (e: 'openAiWriter'): void;
+  (e: 'cursorChange', position: { line: number; column: number }): void;
 }>();
 const { t } = useI18n();
+const { isMobile } = useBreakpoint();
 
 const containerRef = ref<HTMLElement | null>(null);
 const contextMenuRef = ref<HTMLElement | null>(null);
 let editor: monaco.editor.IStandaloneCodeEditor | null = null;
+
+// 补全控件（slash 命令 / [[ 文档链接）是否开着。
+// 开着时 Enter 和 Tab 属于它，编辑器自己的续列表、缩进都要让位。
+function isSuggestWidgetVisible(): boolean {
+  const suggest = editor?.getContribution('editor.contrib.suggestController') as { model?: { state?: number } } | null;
+  return !!(suggest?.model && suggest.model.state && suggest.model.state > 0);
+}
 
 const aiStore = useAIStore();
 const ui = useUIStore();
@@ -515,7 +525,6 @@ onMounted(() => {
     selectOnLineNumbers: true,
     roundedSelection: false,
     cursorStyle: 'line' as const,
-    cursorBlinking: 'blink' as const,
     smoothScrolling: true,
     contextmenu: false,
     scrollbar: {
@@ -534,28 +543,32 @@ onMounted(() => {
   document.head.appendChild(ghostStyle);
 
   // 回车续列表/引用：Monaco 的 onEnterRules appendText 不支持捕获组插值
-  //（无法递增有序列表序号、复制变化的缩进），用手动插入实现
-  editor.addCommand(monaco.KeyCode.Enter, () => {
-    if (!editor) return;
-    const model = editor.getModel();
-    const selection = editor.getSelection();
-    const pos = editor.getPosition();
-    if (!model || !selection || !pos) return;
+  //（无法递增有序列表序号、复制变化的缩进），用手动插入实现。
+  // 走 onKeyDown 而不是 addCommand：addCommand 会整键接管 Enter，连输入法上屏、
+  // 候选列表选中、代码块/待办的空行语义也一并压掉。这里只在"列表行 + 无候选 +
+  // 未在组合"时才 preventDefault 自己插入，其余回车原样交回 Monaco 默认行为。
+  disposables.push(editor.onKeyDown((e) => {
+    if (e.keyCode !== monaco.KeyCode.Enter) return;
+    if (e.browserEvent.isComposing) return;
+    if (isSuggestWidgetVisible()) return;
+    const model = editor?.getModel();
+    const selection = editor?.getSelection();
+    const pos = editor?.getPosition();
+    if (!editor || !model || !selection || !pos) return;
     const lineContent = model.getLineContent(pos.lineNumber);
     const before = lineContent.slice(0, pos.column - 1);
     const listMatch = before.match(/^(\s*)(?:([-*+])\s+|(\d+)([.)])\s+|(>)\s?)/);
     // 非列表行或存在选区：走默认换行
-    if (!listMatch || !selection.isEmpty()) {
-      editor.trigger('keyboard', 'type', { text: '\n' });
-      return;
-    }
+    if (!listMatch || !selection.isEmpty()) return;
     const indent = listMatch[1] || '';
     const bullet = listMatch[2];
     const num = listMatch[3];
     const numDelim = listMatch[4];
     const quote = listMatch[5];
-    // 空列表项（只有标记没有内容）：回车退出列表，清掉标记
     const rest = before.slice(listMatch[0].length);
+    e.preventDefault();
+    e.stopPropagation();
+    // 空列表项（只有标记没有内容）：回车退出列表，清掉标记
     if (!rest.trim()) {
       editor.executeEdits('list-exit', [
         { range: new monaco.Range(pos.lineNumber, 1, pos.lineNumber, pos.column), text: indent },
@@ -566,8 +579,10 @@ onMounted(() => {
     if (num && numDelim) prefix = `${indent}${Number(num) + 1}${numDelim} `;
     else if (quote) prefix = `${indent}> `;
     else prefix = `${indent}${bullet} `;
-    editor.executeEdits('list-continue', [{ range: selection, text: `\n${prefix}` }]);
-  });
+    editor.executeEdits('list-continue', [
+      { range: new monaco.Range(pos.lineNumber, pos.column, pos.lineNumber, pos.column), text: `\n${prefix}` },
+    ]);
+  }));
 
   // Slash `/` 命令：触发判定仅在块级起始位置，避免 URL/路径误触发
   disposables.push(monaco.languages.registerCompletionItemProvider('markdown', {
@@ -680,6 +695,15 @@ onMounted(() => {
     showContextMenuAt(x, y);
   });
 
+  // 行列号回传：编辑页底栏据此显示"第 N 行 · 第 M 列"，失焦时也留最后一次的位置
+  const reportCursorPosition = () => {
+    const pos = editor?.getPosition();
+    if (!pos) return;
+    emit('cursorChange', { line: pos.lineNumber, column: pos.column });
+  };
+  disposables.push(editor.onDidChangeCursorPosition(reportCursorPosition));
+  reportCursorPosition();
+
   // Alt+A 手动触发 AI 续写
   disposables.push(
     editor.addCommand(
@@ -688,7 +712,7 @@ onMounted(() => {
     ),
   );
 
-  // Tab 接受 / Esc 取消 ghost text
+  // Tab：有 ghost text 时接受续写；候选列表打开时接受候选；否则保留 Monaco 的缩进语义
   disposables.push(
     editor.addCommand(
       monaco.KeyCode.Tab,
@@ -697,8 +721,7 @@ onMounted(() => {
           acceptGhostText();
           return;
         }
-        const suggest = editor?.getContribution('editor.contrib.suggestController') as { model?: { state?: number } } | null;
-        if (suggest?.model && suggest.model.state && suggest.model.state > 0) {
+        if (isSuggestWidgetVisible()) {
           editor?.trigger('keyboard', 'acceptSelectedSuggestion', null);
         } else {
           editor?.trigger('keyboard', 'tab', null);
@@ -707,18 +730,19 @@ onMounted(() => {
     ),
   );
 
+  // Esc 只负责收起 ghost text，不再用 addCommand 整键接管。
+  // 接管后所有走默认 Esc 的编辑器行为（多光标收敛、悬浮/补全取消）都得绕开这一键，
+  // 用 onKeyDown 只旁听、不拦截，ghost text 之外的 Esc 行为保持 Monaco 原样。
   disposables.push(
-    editor.addCommand(
-      monaco.KeyCode.Escape,
-      () => {
-        if (aiGhostText.value) {
-          clearGhostText();
-        }
-      },
-    ),
+    editor.onKeyDown((e) => {
+      if (e.keyCode === monaco.KeyCode.Escape && aiGhostText.value) clearGhostText();
+    }),
   );
 
-  // 工具栏快捷键绑定
+  // 工具栏快捷键绑定。
+  // 插入类快捷键一律 Ctrl+Alt+字母：Ctrl+H/L/T/E 是浏览器保留键
+  // （历史记录 / 地址栏 / 新标签页 / 地址栏搜索），页面既收不到也拦不住 ——
+  // 以前绑在 Ctrl+H/L/T/E 上，按下只会打开浏览器自己的界面，功能等于没有。
   disposables.push(
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => { wrapSelection('bold'); }),
   );
@@ -726,19 +750,19 @@ onMounted(() => {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => { wrapSelection('italic'); }),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyH, () => { wrapSelection('heading'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyH, () => { wrapSelection('heading'); }),
   );
   disposables.push(
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK, () => { wrapSelection('link'); }),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyL, () => { applyMarkdown('list'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyL, () => { applyMarkdown('list'); }),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyQ, () => { applyMarkdown('quote'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyQ, () => { applyMarkdown('quote'); }),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyT, () => { applyMarkdown('table'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyT, () => { applyMarkdown('table'); }),
   );
   disposables.push(
     editor.addCommand(
@@ -747,7 +771,7 @@ onMounted(() => {
     ),
   );
   disposables.push(
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyE, () => { emit('cycleViewMode'); }),
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyE, () => { emit('cycleViewMode'); }),
   );
   disposables.push(
     editor.addCommand(
@@ -789,6 +813,16 @@ onMounted(() => {
     resizeObserver.observe(containerRef.value);
   }
   (editor as { __themeObserver?: unknown; __ghostStyle?: unknown; __resizeObserver?: ResizeObserver }).__resizeObserver = resizeObserver;
+
+  // 进入编辑页时焦点还停在 body 上，Monaco 没有焦点就不画光标 —— 这是"找不到指针"的一半原因。
+  // 桌面端把焦点交给编辑器并落在第 1 行；移动端不抢焦点，否则页面一打开就弹软键盘。
+  requestAnimationFrame(() => {
+    if (isMobile.value) return;
+    const active = document.activeElement as HTMLElement | null;
+    const typingElsewhere = !!active && active !== document.body
+      && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+    if (!typingElsewhere) editor?.focus();
+  });
 });
 
 onUnmounted(() => {

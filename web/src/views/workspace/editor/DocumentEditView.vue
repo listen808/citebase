@@ -72,6 +72,7 @@
           @save="handleSave"
           @rollback="handleRollback"
           @cancel="handleCancel"
+          @cursor-change="cursorPosition = $event"
         />
       </div>
       <div v-if="showCommentsPanel" class="apple-glass-layer" :style="sidePanelStyle">
@@ -145,6 +146,8 @@
       :word-count="wordCount"
       :save-status="saveStatusBarStatus"
       :word-count-status="wordCountStatus"
+      :cursor-line="cursorPosition.line"
+      :cursor-column="cursorPosition.column"
       :collab-visible="editMode.isCollab.value"
       :collab-connected="collabConnected"
       :collab-synced="collabSynced"
@@ -227,6 +230,8 @@ const serverContent = shallowRef('');
 const lastUpdateTime = shallowRef(0);
 const conflictLocalContent = shallowRef('');
 const conflictServerContent = shallowRef('');
+// 底栏的光标位置：由编辑器实时回传，用来回答"我现在在哪一行"
+const cursorPosition = shallowRef({ line: 1, column: 1 });
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 const isNavigatingAway = shallowRef(false);
@@ -370,6 +375,7 @@ function releaseEditMode() {
 
 watch(docId, () => {
   collabSessions.value = [];
+  cursorPosition.value = { line: 1, column: 1 };
   loadDocument();
 });
 

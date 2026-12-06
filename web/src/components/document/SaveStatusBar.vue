@@ -1,10 +1,15 @@
 <template>
   <div :style="statusBarStyle">
-    <span :style="wordCountStyle">
-      {{ wordCount }} {{ $t('cExtraUi.k7') }}
-      <span v-if="wordCountStatus?.level === 'warning'" :style="warningStyle">（{{ wordCountStatus.message }}）</span>
-      <span v-if="wordCountStatus?.level === 'error'" :style="errorStyle">（{{ wordCountStatus.message }}）</span>
-    </span>
+    <div :style="leftGroupStyle">
+      <span v-if="cursorLine" :style="cursorInfoStyle">
+        {{ $t('docUi1.k112', { line: cursorLine, col: cursorColumn }) }}
+      </span>
+      <span :style="wordCountStyle">
+        {{ wordCount }} {{ $t('cExtraUi.k7') }}
+        <span v-if="wordCountStatus?.level === 'warning'" :style="warningStyle">（{{ wordCountStatus.message }}）</span>
+        <span v-if="wordCountStatus?.level === 'error'" :style="errorStyle">（{{ wordCountStatus.message }}）</span>
+      </span>
+    </div>
     <span :style="statusIndicatorStyle">
       <ApIcon v-if="saveStatus === 'saving'" name="Loader2" :size="12" :style="spinningStyle" />
       <ApIcon v-else-if="saveStatus === 'saved'" name="Check" :size="12" :style="savedStyle" />
@@ -34,6 +39,10 @@ const props = defineProps<{
   wordCount: number;
   saveStatus: string;
   wordCountStatus?: { level: 'normal' | 'warning' | 'error'; message: string };
+  /** 光标所在行（1 起）；编辑器未就绪时不传，底栏就不显示这一项 */
+  cursorLine?: number;
+  /** 光标所在列（1 起） */
+  cursorColumn?: number;
   collabVisible?: boolean;
   collabConnected?: boolean;
   collabSynced?: boolean;
@@ -80,6 +89,21 @@ const wordCountStyle = {
   display: 'flex',
   alignItems: 'center' as const,
   gap: AppleSpace.xs,
+};
+
+const leftGroupStyle = {
+  display: 'flex',
+  alignItems: 'center' as const,
+  gap: AppleSpace.md,
+  minWidth: '0',
+  overflow: 'hidden',
+};
+
+const cursorInfoStyle = {
+  fontFamily: AppleFont.mono,
+  fontVariantNumeric: 'tabular-nums',
+  whiteSpace: 'nowrap' as const,
+  flexShrink: '0',
 };
 
 const statusIndicatorStyle = {
