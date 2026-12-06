@@ -42,7 +42,6 @@ const shortcutGroups = [
     title: t('docUi1.k71'),
     items: [
       { keys: 'Ctrl+S', desc: t('docUi1.k52') },
-      { keys: 'Esc', desc: t('docUi1.k51') },
     ],
   },
   {
@@ -65,6 +64,7 @@ const shortcutGroups = [
       { keys: 'Ctrl+Alt+E', desc: t('docUi1.k80') },
       { keys: 'Ctrl+Shift+E', desc: t('docUi1.k81') },
       { keys: 'Ctrl+/', desc: t('docUi1.k50') },
+      { keys: 'Esc', desc: t('docUi1.k120') },
     ],
   },
 ];

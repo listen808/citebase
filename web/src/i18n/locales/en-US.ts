@@ -3208,8 +3208,8 @@ const enUS = {
     k76: 'Insert heading',
     k77: 'Insert list',
     k78: 'Insert quote',
-    k79: 'View actions',
-    k80: 'Toggle edit / preview mode',
+    k79: 'Interface',
+    k80: 'Cycle edit / preview / split',
     k81: 'Toggle split view',
     k82: 'Current location: ',
     k83: 'No folders available',
@@ -3249,6 +3249,7 @@ const enUS = {
     k117: 'Connecting...',
     k118: 'Syncing...',
     k119: 'Collaborating',
+    k120: 'Close dialogs and popovers',
   },
   adminUi: {
 
