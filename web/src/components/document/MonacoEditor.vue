@@ -602,6 +602,9 @@ onMounted(() => {
     // 组字期间 Monaco 会主动隐藏自己的光标（editContext=false 时，避免和输入法双光标），
     // 但隐藏后输入法只在组字串上画下划线，插入点就彻底看不见了——组字时把光标还回来
     '.ime-composing .cursors-layer .cursor { visibility: visible !important; }',
+    // 系统 I 形指针在浅色底/自定义指针方案下会整条看不见：正文区改用自绘指针，
+    // 黑芯 + 白描边，浅底深底都能看清，热点对准竖线中心
+    '.monaco-editor .view-lines { cursor: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDE2IDI0Ij48cGF0aCBkPSJNOCAzdjE4TTUgM2g2TTUgMjFoNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik04IDN2MThNNSAzaDZNNSAyMWg2IiBmaWxsPSJub25lIiBzdHJva2U9IiMxZDFkMWYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=") 8 12, text; }',
     '.monaco-editor .margin-view-overlays .line-numbers.active-line-number { font-weight: 600; }',
   ].join('\n');
   document.head.appendChild(caretStyle);
