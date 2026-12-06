@@ -15,7 +15,9 @@ export function getCommonEditorOptions() {
     // 1px 的默认光标在 14px 等宽字里容易被当成竖线分隔符，加宽到 2px 并平滑移动
     cursorWidth: 2,
     cursorSmoothCaretAnimation: 'on' as const,
-    cursorBlinking: 'smooth' as const,
+    // smooth 闪烁会把光标透明度淡到 0（monaco-cursor-smooth 关键帧），浅色底上等于半个周期看不见；
+    // 写作场景宁可不闪，常亮才能一眼找到插入点
+    cursorBlinking: 'solid' as const,
     scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
     padding: { top: 12 },
     tabSize: 4,

@@ -273,9 +273,10 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
     rules: buildRules(HighlightColors.light),
     // monaco 运行时要求 colors 字段必须存在；光标/当前行/行号在这里显式给值，
     // 不再吃 vs 的默认灰——默认 1px 黑光标 + #eee 当前行在浅色面板上几乎看不见。
+    // 浅色底上 #0071e3 的 2px 竖线明度太接近纸面，压深一档，常亮时才一眼找得到插入点。
     colors: {
-      'editor.lineHighlightBackground': '#0071e30d',
-      'editorCursor.foreground': '#0071e3',
+      'editor.lineHighlightBackground': '#0071e31a',
+      'editorCursor.foreground': '#0057b8',
       'editorLineNumber.activeForeground': '#1d1d1f',
     },
   });
@@ -295,10 +296,10 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
     rules: buildRules(HighlightColors.light),
     colors: {
       'editor.background': '#ffffff00',
-      'editor.lineHighlightBackground': '#0071e314',
+      'editor.lineHighlightBackground': '#0071e324',
       'editorLineNumber.foreground': '#7d8494',
       'editorLineNumber.activeForeground': '#1d1d1f',
-      'editorCursor.foreground': '#0071e3',
+      'editorCursor.foreground': '#0057b8',
     },
   });
   monaco.editor.defineTheme(MONACO_APPLE_THEMES.glassDark, {
@@ -319,7 +320,7 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
     rules: buildRules(HighlightColors.light),
     colors: {
       'editor.background': '#fbfaf7',
-      'editor.lineHighlightBackground': '#f3f0e9',
+      'editor.lineHighlightBackground': '#ece5d8',
       'editorLineNumber.foreground': '#998f83',
       // 纸面主题用墨色光标：蓝光标在暖纸底上反而发灰
       'editorLineNumber.activeForeground': '#1d1d1f',
@@ -332,7 +333,7 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
     rules: buildRules(HighlightColors.light),
     colors: {
       'editor.background': '#faf8f4',
-      'editor.lineHighlightBackground': '#f2ece1',
+      'editor.lineHighlightBackground': '#ede4d5',
       'editorLineNumber.foreground': '#a29a8d',
       'editorLineNumber.activeForeground': '#1d1d1f',
       'editorCursor.foreground': '#1d1d1f',

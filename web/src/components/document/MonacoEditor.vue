@@ -592,6 +592,10 @@ onMounted(() => {
   const ghostStyle = document.createElement('style');
   ghostStyle.textContent = `.ai-ghost-text { color: color-mix(in srgb, var(--apple-text-tertiary) 50%, transparent); font-style: italic; }`;
   document.head.appendChild(ghostStyle);
+  // 当前行行号加粗：颜色已经加深，再加一档字重，扫一眼就能定位插入点在哪一行
+  const caretStyle = document.createElement('style');
+  caretStyle.textContent = '.monaco-editor .margin-view-overlays .line-numbers.active-line-number { font-weight: 600; }';
+  document.head.appendChild(caretStyle);
 
   // 回车续列表/引用：Monaco 的 onEnterRules appendText 不支持捕获组插值
   //（无法递增有序列表序号、复制变化的缩进），用手动插入实现。
@@ -864,8 +868,9 @@ onMounted(() => {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-material'] });
   syncMonacoTheme();
 
-  (editor as { __themeObserver?: unknown; __ghostStyle?: unknown; __resizeObserver?: unknown }).__themeObserver = themeObserver;
-  (editor as { __themeObserver?: unknown; __ghostStyle?: unknown; __resizeObserver?: unknown }).__ghostStyle = ghostStyle;
+  (editor as { __themeObserver?: unknown; __ghostStyle?: unknown; __caretStyle?: unknown; __resizeObserver?: unknown }).__themeObserver = themeObserver;
+  (editor as { __themeObserver?: unknown; __ghostStyle?: unknown; __caretStyle?: unknown; __resizeObserver?: unknown }).__ghostStyle = ghostStyle;
+  (editor as { __themeObserver?: unknown; __ghostStyle?: unknown; __caretStyle?: unknown; __resizeObserver?: unknown }).__caretStyle = caretStyle;
 
   const resizeObserver = new ResizeObserver(() => {
     if (editor) {
@@ -902,6 +907,8 @@ onUnmounted(() => {
     if (obs) obs.disconnect();
     const ghostStyle = (editor as { __ghostStyle?: { remove: () => void } }).__ghostStyle;
     if (ghostStyle) ghostStyle.remove();
+    const caretStyle = (editor as { __caretStyle?: { remove: () => void } }).__caretStyle;
+    if (caretStyle) caretStyle.remove();
     const resizeObserver = (editor as { __resizeObserver?: ResizeObserver }).__resizeObserver;
     if (resizeObserver) resizeObserver.disconnect();
   }
