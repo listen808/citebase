@@ -273,10 +273,10 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
     rules: buildRules(HighlightColors.light),
     // monaco 运行时要求 colors 字段必须存在；光标/当前行/行号在这里显式给值，
     // 不再吃 vs 的默认灰——默认 1px 黑光标 + #eee 当前行在浅色面板上几乎看不见。
-    // 浅色底上 #0071e3 的 2px 竖线明度太接近纸面，压深一档，常亮时才一眼找得到插入点。
+    // 光标色保持品牌蓝：宽度与同色描边由 MonacoEditor 的 caret 样式补足，避免两处各调一档色。
     colors: {
       'editor.lineHighlightBackground': '#0071e31a',
-      'editorCursor.foreground': '#0057b8',
+      'editorCursor.foreground': '#0071e3',
       'editorLineNumber.activeForeground': '#1d1d1f',
     },
   });
@@ -299,7 +299,7 @@ export function defineMonacoThemes(monaco: typeof import('monaco-editor')): void
       'editor.lineHighlightBackground': '#0071e324',
       'editorLineNumber.foreground': '#7d8494',
       'editorLineNumber.activeForeground': '#1d1d1f',
-      'editorCursor.foreground': '#0057b8',
+      'editorCursor.foreground': '#0071e3',
     },
   });
   monaco.editor.defineTheme(MONACO_APPLE_THEMES.glassDark, {

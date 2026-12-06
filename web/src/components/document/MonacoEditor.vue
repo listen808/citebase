@@ -594,8 +594,21 @@ onMounted(() => {
   document.head.appendChild(ghostStyle);
   // 当前行行号加粗：颜色已经加深，再加一档字重，扫一眼就能定位插入点在哪一行
   const caretStyle = document.createElement('style');
-  caretStyle.textContent = '.monaco-editor .margin-view-overlays .line-numbers.active-line-number { font-weight: 600; }';
+  caretStyle.textContent = [
+    // 2px 竖线在中文正文里仍会被当成字缝：左右各补 1px 同色阴影，等效 4px 实心条，
+    // 不改 cursorWidth（>2 时 Monaco 会把下一个字符塞进光标里，反而更乱）
+    "html:not([data-theme='dark']):not([data-theme='editorial']):not([data-theme='warm-paper']) .monaco-editor .cursors-layer > .cursor { box-shadow: 0 0 0 0.0625rem var(--apple-blue); }",
+    "html[data-theme='editorial'] .monaco-editor .cursors-layer > .cursor, html[data-theme='warm-paper'] .monaco-editor .cursors-layer > .cursor { box-shadow: 0 0 0 0.0625rem var(--apple-text-primary); }",
+    // 组字期间 Monaco 会主动隐藏自己的光标（editContext=false 时，避免和输入法双光标），
+    // 但隐藏后输入法只在组字串上画下划线，插入点就彻底看不见了——组字时把光标还回来
+    '.ime-composing .cursors-layer .cursor { visibility: visible !important; }',
+    '.monaco-editor .margin-view-overlays .line-numbers.active-line-number { font-weight: 600; }',
+  ].join('\n');
   document.head.appendChild(caretStyle);
+
+  // 输入法组字：给编辑器根节点打标，让上面那条 CSS 把 Monaco 主动隐藏的光标放回来
+  disposables.push(editor.onDidCompositionStart(() => containerRef.value?.classList.add('ime-composing')));
+  disposables.push(editor.onDidCompositionEnd(() => containerRef.value?.classList.remove('ime-composing')));
 
   // 回车续列表/引用：Monaco 的 onEnterRules appendText 不支持捕获组插值
   //（无法递增有序列表序号、复制变化的缩进），用手动插入实现。
@@ -603,8 +616,7 @@ onMounted(() => {
   // 候选列表选中、代码块/待办的空行语义也一并压掉。这里只在"列表行 + 无候选 +
   // 未在组合"时才 preventDefault 自己插入，其余回车原样交回 Monaco 默认行为。
   disposables.push(editor.onKeyDown((e) => {
-    if (e.keyCode !== monaco.KeyCode.Enter) return;
-    if (e.browserEvent.isComposing) return;
+    if (e.keyCode !== monaco.KeyCode.Enter) return;    if (e.browserEvent.isComposing) return;
     if (isSuggestWidgetVisible()) return;
     const model = editor?.getModel();
     const selection = editor?.getSelection();
