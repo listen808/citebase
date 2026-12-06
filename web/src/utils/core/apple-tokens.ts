@@ -1458,6 +1458,10 @@ export const cssVariables = {
   '--apple-light-x': '18%',
   '--apple-light-y': '0%',
 
+  // 文本指针不走系统：部分指针方案里的 I 形光标是白色的，浅色底上整条看不见。
+  // 黑芯 + 白描边，浅底深底都可辨；16×24 画布，热点落在竖线中心 (8,12)。
+  '--apple-cursor-text': 'url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDE2IDI0Ij48cGF0aCBkPSJNOCAzdjE4TTUgM2g2TTUgMjFoNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik04IDN2MThNNSAzaDZNNSAyMWg2IiBmaWxsPSJub25lIiBzdHJva2U9IiMxZDFkMWYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=") 8 12, text',
+
   // 缓动曲线：值只准住在上面的 `AppleEasing`，这里只是把它暴露给 `<style>` 块
   // （SFC 的 style 段读不到 JS 常量，之前 34 处因此各自手抄同一条曲线）。
   // 不进 THEME_CONTRACT_KEYS：曲线不是材质，五套主题该用同一条。
@@ -1982,6 +1986,17 @@ mark.highlight {
 :focus-visible {
   outline: 2px solid var(--apple-focus-ring-color);
   outline-offset: 2px;
+}
+
+/* 文本类控件统一用自绘 I 形指针（定义见 --apple-cursor-text）：
+   系统指针方案里的 I 形光标常见纯白色，浅色底上整条看不见。只覆盖"能打字"的地方，
+   箭头 / 手型 / 拖拽这些系统指针基本是黑色，保持原样，免得把列宽拖拽等语义改掉。
+   ApInput 等组件会内联 cursor:text，普通规则盖不过，所以这里必须 !important。 */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='submit']):not([type='button']):not([type='reset']):not(:disabled),
+textarea:not(:disabled),
+[contenteditable='true'],
+.monaco-editor .view-lines {
+  cursor: var(--apple-cursor-text) !important;
 }
 
 /* 按下即反馈，全站默认开启（和上面 :focus-visible 是同一个道理）。按钮自己有 active 态
