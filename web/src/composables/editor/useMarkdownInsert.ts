@@ -92,9 +92,9 @@ export function useMarkdownInsert(getEditor: () => Editor | null) {
   function buildTableMarkdown(rows: number, cols: number): string {
     const r = Math.max(1, Math.min(20, rows));
     const c = Math.max(1, Math.min(10, cols));
-    const header = '| ' + Array.from({ length: c }, (_, i) => `列${i + 1}`).join(' | ') + ' |';
+    const header = '| ' + Array.from({ length: c }, (_, i) => t('editorPlaceholder.tableColumn', { n: i + 1 })).join(' | ') + ' |';
     const separator = '| ' + Array.from({ length: c }, () => '---').join(' | ') + ' |';
-    const body = Array.from({ length: r - 1 }, () => '| ' + Array.from({ length: c }, () => '内容').join(' | ') + ' |').join('\n');
+    const body = Array.from({ length: r - 1 }, () => '| ' + Array.from({ length: c }, () => t('editorPlaceholder.tableCell')).join(' | ') + ' |').join('\n');
     return `\n${header}\n${separator}\n${body}\n`;
   }
 
@@ -102,41 +102,46 @@ export function useMarkdownInsert(getEditor: () => Editor | null) {
 }
 
 function buildInsert(type: string, selectedText: string, _lang?: string): InsertSpec | null {
+  // 占位词跟随界面语言（见 editorPlaceholder 命名空间）；光标偏移按"闭合标记长度"算，
+  // 不按中文占位词长度算，否则英文界面光标会落进单词中间。
   if (type.startsWith('code:')) {
     const l = type.slice(5);
-    return { text: `\n\`\`\`${l}\n${selectedText || '代码'}\n\`\`\`\n`, cursorOffset: selectedText ? 0 : -5 };
+    return { text: `\n\`\`\`${l}\n${selectedText || t('editorPlaceholder.code')}\n\`\`\`\n`, cursorOffset: selectedText ? 0 : -5 };
   }
   switch (type) {
     case 'heading':
-      return { text: `\n## ${selectedText || '标题'}\n`, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\n## ${selectedText || t('editorPlaceholder.heading')}\n`, cursorOffset: selectedText ? 0 : -1 };
     case 'bold':
-      return { text: `**${selectedText || '粗体文本'}**`, cursorOffset: selectedText ? 0 : -4 };
+      return { text: `**${selectedText || t('editorPlaceholder.bold')}**`, cursorOffset: selectedText ? 0 : -2 };
     case 'italic':
-      return { text: `*${selectedText || '斜体文本'}*`, cursorOffset: selectedText ? 0 : -4 };
+      return { text: `*${selectedText || t('editorPlaceholder.italic')}*`, cursorOffset: selectedText ? 0 : -1 };
     case 'link':
-      return { text: `[${selectedText || '链接文本'}](url)`, cursorOffset: selectedText ? 0 : -5 };
+      return { text: `[${selectedText || t('editorPlaceholder.link')}](url)`, cursorOffset: selectedText ? 0 : -6 };
     case 'code':
-      return { text: `\n\`\`\`\n${selectedText || '代码'}\n\`\`\`\n`, cursorOffset: selectedText ? 0 : -5 };
+      return { text: `\n\`\`\`\n${selectedText || t('editorPlaceholder.code')}\n\`\`\`\n`, cursorOffset: selectedText ? 0 : -5 };
     case 'inline-code':
-      return { text: `\`${selectedText || '代码'}\``, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\`${selectedText || t('editorPlaceholder.code')}\``, cursorOffset: selectedText ? 0 : -1 };
     case 'list':
-      return { text: `\n- ${selectedText || '列表项'}\n`, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\n- ${selectedText || t('editorPlaceholder.listItem')}\n`, cursorOffset: selectedText ? 0 : -1 };
     case 'ordered-list':
-      return { text: `\n1. ${selectedText || '列表项'}\n`, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\n1. ${selectedText || t('editorPlaceholder.listItem')}\n`, cursorOffset: selectedText ? 0 : -1 };
     case 'task':
-      return { text: `\n- [ ] ${selectedText || '待办事项'}\n- [ ] \n`, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\n- [ ] ${selectedText || t('editorPlaceholder.todo')}\n- [ ] \n`, cursorOffset: selectedText ? 0 : -1 };
     case 'quote':
-      return { text: `\n> ${selectedText || '引用文本'}\n`, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\n> ${selectedText || t('editorPlaceholder.quote')}\n`, cursorOffset: selectedText ? 0 : -1 };
     case 'table':
-      return { text: '\n| 列1 | 列2 | 列3 |\n| --- | --- | --- |\n| 内容 | 内容 | 内容 |\n', cursorOffset: 0 };
+      return {
+        text: `\n| ${t('editorPlaceholder.tableColumn', { n: 1 })} | ${t('editorPlaceholder.tableColumn', { n: 2 })} | ${t('editorPlaceholder.tableColumn', { n: 3 })} |\n| --- | --- | --- |\n| ${t('editorPlaceholder.tableCell')} | ${t('editorPlaceholder.tableCell')} | ${t('editorPlaceholder.tableCell')} |\n`,
+        cursorOffset: 0,
+      };
     case 'callout':
-      return { text: `\n> [!note]\n> ${selectedText || '提示内容'}\n`, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\n> [!note]\n> ${selectedText || t('editorPlaceholder.callout')}\n`, cursorOffset: selectedText ? 0 : -1 };
     case 'toggle':
-      return { text: `\n> [!toggle] 标题\n> ${selectedText || '内容'}\n`, cursorOffset: selectedText ? 0 : -1 };
+      return { text: `\n> [!toggle] ${t('editorPlaceholder.toggleTitle')}\n> ${selectedText || t('editorPlaceholder.toggleBody')}\n`, cursorOffset: selectedText ? 0 : -1 };
     case 'mermaid':
     case 'mermaid-flow':
       return {
-        text: '\n```mermaid\nflowchart TD\n    A[开始] --> B{判断}\n    B -->|是| C[结果1]\n    B -->|否| D[结果2]\n```\n',
+        text: `\n\`\`\`mermaid\nflowchart TD\n    A[${t('editorPlaceholder.mermaidStart')}] --> B{${t('editorPlaceholder.mermaidDecision')}}\n    B -->|${t('editorPlaceholder.mermaidYes')}| C[${t('editorPlaceholder.mermaidResult1')}]\n    B -->|${t('editorPlaceholder.mermaidNo')}| D[${t('editorPlaceholder.mermaidResult2')}]\n\`\`\`\n`,
         cursorOffset: -5,
       };
     case 'mermaid-sequence':
@@ -159,7 +164,7 @@ function buildInsert(type: string, selectedText: string, _lang?: string): Insert
     case 'hr':
       return { text: '\n---\n', cursorOffset: 0 };
     case 'image':
-      return { text: `![${selectedText || '图片描述'}](url)`, cursorOffset: 0 };
+      return { text: `![${selectedText || t('editorPlaceholder.imageAlt')}](url)`, cursorOffset: 0 };
     case 'doc-link':
       return { text: '[[', cursorOffset: 0 };
     default:

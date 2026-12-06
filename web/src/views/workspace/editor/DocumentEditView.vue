@@ -235,6 +235,8 @@ const cursorPosition = shallowRef({ line: 1, column: 1 });
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 const isNavigatingAway = shallowRef(false);
+// 用户在确认框里明确选择"放弃"后，卸载时不要再兜底写回，否则等于把被放弃的内容又救了回来
+let discardUnsavedOnLeave = false;
 
 // 保存状态只用机器码，不存中文：底栏文案归 i18n，状态判断也不该依赖 UI 文案
 type EditorSaveState = 'idle' | 'saving' | 'saved' | 'unsaved' | 'error';
@@ -294,18 +296,42 @@ watch(content, (newContent) => {
 
 // C2/C3: 协作模式下定时把 Yjs 内容写回后端 document.content（默认 30s）
 let collabWritebackTimer: ReturnType<typeof setInterval> | null = null;
+let collabFlushPromise: Promise<boolean> | null = null;
+
+/**
+ * 协作模式写回：把当前正文 PATCH 回 document.content，并推进 last_update_time。
+ * 成功后把 serverContent 同步成"这次真正提交出去的快照"——之前不更新，
+ * 导致协作模式底栏永远显示"未保存"，离开页面还会误弹未保存确认。
+ */
+async function flushCollabWriteback(): Promise<boolean> {
+  if (!docId.value || !editMode.isCollab.value) return true;
+  if (collabFlushPromise) await collabFlushPromise;
+  if (content.value === serverContent.value) return true;
+  const snapshot = content.value;
+  const request = (async () => {
+    try {
+      const res = await updateDocument(docId.value!, { content: snapshot, last_update_time: lastUpdateTime.value });
+      // 以服务端返回的 update_time 为准，避免客户端时间偏差导致下次写回误判冲突
+      lastUpdateTime.value = res.update_time ?? Math.floor(Date.now() / 1000);
+      // 服务端此刻持有的就是 snapshot；等待期间用户继续输入的话 content 已更新，仍算未保存
+      serverContent.value = snapshot;
+      if (content.value === snapshot) saveStatus.value = 'saved';
+      return true;
+    } catch {
+      // 写回失败不阻断协作，草稿仍在，下次定时/离开前重试
+      return false;
+    } finally {
+      collabFlushPromise = null;
+    }
+  })();
+  collabFlushPromise = request;
+  // 只看这一次请求成没成；等待期间用户继续输入的部分由调用方按 hasUnsavedChanges 判断
+  return await request;
+}
+
 watch(editMode.isCollab, (enabled) => {
   if (enabled) {
-    collabWritebackTimer = setInterval(async () => {
-      if (!docId.value || isApplyingRemote) return;
-      try {
-        const res = await updateDocument(docId.value, { content: content.value, last_update_time: lastUpdateTime.value });
-        // 以服务端返回的 update_time 为准，避免客户端时间偏差导致下次保存误判冲突
-        lastUpdateTime.value = res.update_time ?? Math.floor(Date.now() / 1000);
-      } catch {
-        // 写回失败不阻断协作，下次定时重试
-      }
-    }, 30000);
+    collabWritebackTimer = setInterval(() => { void flushCollabWriteback(); }, 30000);
   } else if (collabWritebackTimer) {
     clearInterval(collabWritebackTimer);
     collabWritebackTimer = null;
@@ -423,6 +449,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload);
   window.removeEventListener('keydown', handleKeyDown);
   if (saveTimer) clearTimeout(saveTimer);
+  // 协作模式最后兜底：路由守卫已放过的情况（例如被外部替换路由）也不要把改动留在内存里；
+  // 但用户明确放弃的那次不写回，否则"放弃"会被兜底救活
+  if (editMode.isCollab.value && !discardUnsavedOnLeave) void flushCollabWriteback();
   releaseEditMode();
 });
 
@@ -575,6 +604,11 @@ function navigateToDoc(id: number) {
 }
 
 async function handleSave() {
+  // 没有改动时不弹变更说明、也不生成空版本
+  if (!hasUnsavedChanges.value) {
+    ui.showToast(t('docUi1.k121'), 'info');
+    return;
+  }
   if (storageGet(StorageKeys.EDITOR_SKIP_CHANGELOG) === '1') {
     changeLogInput.value = '';
     await confirmSaveWithLog();
@@ -671,6 +705,18 @@ async function handleRollback(version: number) {
 }
 
 async function handleCancel() {
+  // 协作模式没有"排他锁 + 保存"这一步：先把最后一段改动写回，再走
+  if (editMode.isCollab.value && hasUnsavedChanges.value) {
+    const synced = await flushCollabWriteback();
+    if (!synced) {
+      ui.showToast(t('docUi1.k122'), 'warning');
+    } else if (!hasUnsavedChanges.value) {
+      clearDraft(docId.value);
+      navigateToDoc(docId.value);
+      return;
+    }
+    // 写回成功但等待期间又有新输入：继续走未保存确认，不静默丢掉这一段
+  }
   if (hasUnsavedChanges.value) {
     showUnsavedModal.value = true;
   } else {
@@ -685,6 +731,7 @@ function handleContinueEditing() {
 }
 
 function confirmCancel() {
+  discardUnsavedOnLeave = true;
   clearDraft(docId.value);
   showUnsavedModal.value = false;
   isNavigatingAway.value = true;
@@ -719,16 +766,22 @@ function resolvePendingNavigation(allow: boolean) {
   }
 }
 
-onBeforeRouteLeave((to, from, next) => {
+onBeforeRouteLeave(async (to, from, next) => {
   if (isNavigatingAway.value) {
     next();
     return;
+  }
+  // 协作模式：离开前把最后一段改动写回，避免"确认放弃"把还没写回的编辑连同草稿一起清掉
+  if (editMode.isCollab.value && hasUnsavedChanges.value) {
+    const synced = await flushCollabWriteback();
+    if (!synced) ui.showToast(t('docUi1.k122'), 'warning');
   }
   if (hasUnsavedChanges.value) {
     showRecoverModal.value = false;
     showUnsavedModal.value = true;
     pendingNavigationResolve = (allow) => {
       if (allow) {
+        discardUnsavedOnLeave = true;
         clearDraft(docId.value);
         isNavigatingAway.value = true;
         next();

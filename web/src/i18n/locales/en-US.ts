@@ -3250,6 +3250,9 @@ const enUS = {
     k118: 'Syncing...',
     k119: 'Collaborating',
     k120: 'Close dialogs and popovers',
+    k121: 'No changes to save',
+    k122: 'Sync to the server failed; your content was kept in a draft',
+    k123: 'Editor menu',
   },
   adminUi: {
 
@@ -4386,6 +4389,30 @@ const enUS = {
     taggedDocs: 'Documents using this tag ({p1})',
     docFallback: 'Document #{p1}',
     resolveNote: 'The backend returns document IDs only; titles and spaces are resolved one by one through the document detail API (up to {p1} documents).',
+  },
+  // Placeholder text inserted into the document by the toolbar / slash commands.
+  // Generated in the user's current UI language — never hardcode it in the composable.
+  editorPlaceholder: {
+    heading: 'Heading',
+    bold: 'bold text',
+    italic: 'italic text',
+    link: 'link text',
+    code: 'code',
+    listItem: 'list item',
+    todo: 'to-do',
+    quote: 'quote',
+    tableColumn: 'Column {n}',
+    tableCell: 'Cell',
+    callout: 'Note',
+    imageAlt: 'image description',
+    toggleTitle: 'Title',
+    toggleBody: 'Content',
+    mermaidStart: 'Start',
+    mermaidDecision: 'Decision',
+    mermaidYes: 'Yes',
+    mermaidNo: 'No',
+    mermaidResult1: 'Outcome 1',
+    mermaidResult2: 'Outcome 2',
   },
 } as const;
 

@@ -3252,6 +3252,9 @@ const zhCN = {
     k118: '同步中...',
     k119: '协作中',
     k120: '关闭弹窗与浮层',
+    k121: '没有需要保存的修改',
+    k122: '同步到服务端失败，内容已保留在草稿',
+    k123: '编辑菜单',
   },
   adminUi: {
 
@@ -4388,6 +4391,30 @@ const zhCN = {
     taggedDocs: '使用该标签的文档（{p1}）',
     docFallback: '文档 #{p1}',
     resolveNote: '后端只返回文档 ID，标题与空间需逐个调用文档详情接口解析（最多解析 {p1} 篇）。',
+  },
+  // 工具栏 / Slash 插入到文档里的占位文字。文档正文按用户当前界面语言生成，
+  // 不能把这些词写死在 composable 里（英文界面会插入中文）。
+  editorPlaceholder: {
+    heading: '标题',
+    bold: '粗体文本',
+    italic: '斜体文本',
+    link: '链接文本',
+    code: '代码',
+    listItem: '列表项',
+    todo: '待办事项',
+    quote: '引用文本',
+    tableColumn: '列{n}',
+    tableCell: '内容',
+    callout: '提示内容',
+    imageAlt: '图片描述',
+    toggleTitle: '标题',
+    toggleBody: '内容',
+    mermaidStart: '开始',
+    mermaidDecision: '判断',
+    mermaidYes: '是',
+    mermaidNo: '否',
+    mermaidResult1: '结果1',
+    mermaidResult2: '结果2',
   },
 } as const;
 

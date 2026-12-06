@@ -6,27 +6,31 @@
       ref="contextMenuRef"
       class="apple-glass-layer"
       :style="contextMenuStyle"
+      role="menu"
+      tabindex="-1"
+      :aria-label="$t('docUi1.k123')"
+      @keydown="handleContextMenuKeydown"
     >
       <template v-if="hasSelection">
-        <ApButton variant="ghost" size="small" @click.stop="wrapSelection('bold')"><ApIcon name="Bold" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k55') }}</span></ApButton>
-        <ApButton variant="ghost" size="small" @click.stop="wrapSelection('italic')"><ApIcon name="Italic" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k56') }}</span></ApButton>
-        <ApButton variant="ghost" size="small" @click.stop="wrapSelection('heading')"><ApIcon name="Heading" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k57') }}</span></ApButton>
-        <ApButton variant="ghost" size="small" @click.stop="wrapSelection('link')"><ApIcon name="Link" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k58') }}</span></ApButton>
-        <ApButton variant="ghost" size="small" @click.stop="wrapSelection('code')"><ApIcon name="Code" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k59') }}</span></ApButton>
+        <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="wrapSelection('bold')"><ApIcon name="Bold" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k55') }}</span></ApButton>
+        <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="wrapSelection('italic')"><ApIcon name="Italic" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k56') }}</span></ApButton>
+        <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="wrapSelection('heading')"><ApIcon name="Heading" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k57') }}</span></ApButton>
+        <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="wrapSelection('link')"><ApIcon name="Link" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k58') }}</span></ApButton>
+        <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="wrapSelection('code')"><ApIcon name="Code" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k59') }}</span></ApButton>
         <template v-if="aiStore.enabled">
           <div :style="ctxDividerStyle" />
-          <ApButton variant="ghost" size="small" @click.stop="executeAiAction('rewrite')"><ApIcon name="RefreshCw" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k30') }}</span></ApButton>
-          <ApButton variant="ghost" size="small" @click.stop="executeAiAction('continue')"><ApIcon name="ArrowRight" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k31') }}</span></ApButton>
-          <ApButton variant="ghost" size="small" @click.stop="executeAiAction('translate')"><ApIcon name="Languages" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k32') }}</span></ApButton>
-          <ApButton variant="ghost" size="small" @click.stop="executeAiAction('summarize')"><ApIcon name="FileText" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k33') }}</span></ApButton>
-          <ApButton variant="ghost" size="small" @click.stop="executeAiAction('explain')"><ApIcon name="Code" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k60') }}</span></ApButton>
+          <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="executeAiAction('rewrite')"><ApIcon name="RefreshCw" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k30') }}</span></ApButton>
+          <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="executeAiAction('continue')"><ApIcon name="ArrowRight" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k31') }}</span></ApButton>
+          <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="executeAiAction('translate')"><ApIcon name="Languages" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k32') }}</span></ApButton>
+          <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="executeAiAction('summarize')"><ApIcon name="FileText" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k33') }}</span></ApButton>
+          <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="executeAiAction('explain')"><ApIcon name="Code" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k60') }}</span></ApButton>
           <div :style="ctxDividerStyle" />
         </template>
       </template>
-      <ApButton variant="ghost" size="small" @click.stop="handleCtxCopy"><ApIcon name="Copy" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.copy') }}</span></ApButton>
-      <ApButton variant="ghost" size="small" @click.stop="handleCtxCut"><ApIcon name="Scissors" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k62') }}</span></ApButton>
-      <ApButton variant="ghost" size="small" @click.stop="handleCtxPaste"><ApIcon name="ClipboardPaste" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k63') }}</span></ApButton>
-      <ApButton variant="ghost" size="small" @click.stop="handleCtxPasteImage"><ApIcon name="ImagePlus" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k64') }}</span></ApButton>
+      <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="handleCtxCopy"><ApIcon name="Copy" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.copy') }}</span></ApButton>
+      <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="handleCtxCut"><ApIcon name="Scissors" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k62') }}</span></ApButton>
+      <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="handleCtxPaste"><ApIcon name="ClipboardPaste" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k63') }}</span></ApButton>
+      <ApButton role="menuitem" tabindex="-1" variant="ghost" size="small" @click.stop="handleCtxPasteImage"><ApIcon name="ImagePlus" :size="16" /><span :style="ctxLabelStyle">{{ $t('docUi1.k64') }}</span></ApButton>
     </div>
 
     <!-- AI自动补全提示 -->
@@ -184,11 +188,38 @@ async function showContextMenuAt(x: number, y: number) {
     left: x + width + gap > vw ? Math.max(gap, x - width) : x,
   };
   contextMenuReady.value = true;
+  // 焦点先落在菜单本体（不直接高亮第一项，避免鼠标右键一开就出现焦点环）；
+  // 第一次按方向键再进到菜单项里，键盘用户也能走完整个菜单。
+  menu.focus({ preventScroll: true });
 }
 
 function hideContextMenu() {
+  // 只有焦点还在菜单里时才把焦点还给编辑器，避免用户点了别处又被抢回来
+  const focusInside = !!contextMenuRef.value?.contains(document.activeElement);
   showContextMenu.value = false;
   contextMenuReady.value = false;
+  if (focusInside) editor?.focus();
+}
+
+// 方向键 / Home / End 在菜单项之间走动；Tab 按 ARIA 菜单惯例直接离开并收起
+function handleContextMenuKeydown(e: KeyboardEvent) {
+  if (e.key === 'Tab') {
+    hideContextMenu();
+    return;
+  }
+  const items = Array.from(
+    contextMenuRef.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
+  );
+  if (!items.length) return;
+  const current = items.indexOf(document.activeElement as HTMLElement);
+  const focusAt = (index: number) => {
+    e.preventDefault();
+    items[(index + items.length) % items.length]?.focus({ preventScroll: true });
+  };
+  if (e.key === 'ArrowDown') focusAt(current + 1);
+  else if (e.key === 'ArrowUp') focusAt(current - 1);
+  else if (e.key === 'Home') focusAt(0);
+  else if (e.key === 'End') focusAt(items.length - 1);
 }
 
 // P1-10: 回写前校验代次/model/版本，任一不满足即丢弃（版本变化时提示用户）
